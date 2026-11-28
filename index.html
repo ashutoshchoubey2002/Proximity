@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Proximity API Tester</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:640px;margin:24px auto;padding:0 16px;background:#f6f7f9;color:#222}
+  h2{margin:0 0 16px}
+  .card{background:#fff;border:1px solid #ddd;border-radius:8px;padding:16px;margin-bottom:16px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  label{display:block;font-size:13px;color:#555;margin-bottom:10px}
+  input{width:100%;box-sizing:border-box;padding:7px;border:1px solid #ccc;border-radius:5px;font:inherit;margin-top:3px}
+  button{background:#2563eb;color:#fff;border:0;border-radius:5px;padding:9px 18px;font:inherit;cursor:pointer}
+  pre{background:#111;color:#9f9;padding:12px;border-radius:6px;white-space:pre-wrap;word-break:break-all;min-height:40px}
+  .err{color:#f88}
+</style>
+</head>
+<body>
+<h2>Proximity Search – Tester</h2>
+<div class="card">
+  <label>API URL <input id="url"></label>
+  <div class="row">
+    <label>lat <input id="lat" value="0.5"></label>
+    <label>long <input id="long" value="0.5"></label>
+    <label>cat <input id="cat" value="bank" list="cats"></label>
+    <label>rad <input id="rad" value="0.3"></label>
+  </div>
+  <datalist id="cats"><option>bank<option>restaurant<option>park<option>cafe<option>pharmacy<option>hospital<option>school<option>store</datalist>
+  <label>link file (.txt — each line "a b") <input type="file" id="file" accept=".txt"></label>
+  <button onclick="go()">Search</button>
+</div>
+<div class="card"><b>Result</b> <span id="meta"></span><pre id="out"></pre></div>
+
+<script>
+const $ = id => document.getElementById(id);
+$("url").value = location.protocol.startsWith("http") && location.port !== "5500"
+  ? location.origin + "/search/" : "http://localhost:3000/search/";
+
+async function go() {
+  const out = $("out"); out.className = ""; out.textContent = "..."; $("meta").textContent = "";
+  const f = { lat: $("lat").value, long: $("long").value, cat: $("cat").value, rad: $("rad").value };
+  const file = $("file").files[0];
+  const fd = new FormData();
+  for (const k in f) fd.append(k, f[k]);
+  if (file) fd.append("link", file);
+  try {
+    const t = performance.now();
+    const r = await fetch($("url").value, { method: "POST", body: fd });
+    const body = await r.text();
+    $("meta").textContent = `HTTP ${r.status} · ${Math.round(performance.now() - t)} ms`;
+    if (!r.ok) out.className = "err";
+    try { out.textContent = JSON.stringify(JSON.parse(body), null, 2); } catch { out.textContent = body; }
+  } catch (e) { out.className = "err"; out.textContent = "Request failed: " + e.message; }
+}
+</script>
+</body>
+</html>

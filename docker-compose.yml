@@ -1,0 +1,25 @@
+services:
+  api:
+    build: .
+    image: proximity-api
+    environment:
+      - PORT=3000
+    volumes:
+      - ./locations.csv:/app/locations.csv:ro
+    networks:
+      - proxnet
+    restart: unless-stopped
+
+  web:
+    build: ./web
+    image: proximity-web
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+    networks:
+      - proxnet
+    restart: unless-stopped
+
+networks:
+  proxnet:
